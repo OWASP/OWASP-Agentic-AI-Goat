@@ -29,7 +29,12 @@ afterEach(async () => { await act(async () => root.unmount()); node.remove();
   Object.defineProperty(globalThis, 'crypto', { configurable: true, value: originalCrypto }); });
 const render = async transport => act(async () => root.render(<AdminTicketsView
   transport={transport} authorityKey="admin-a" />));
-const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+const settle = async (predicate = () => !node.textContent.includes('Reading ticket…') && !node.textContent.includes('Loading tickets…')) => {
+  const deadline = Date.now() + 1500;
+  do {
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+  } while (!predicate() && Date.now() < deadline);
+};
 const select = async () => { await act(async () => node.querySelector('button[aria-label^="Read ticket"]').click());
   await settle(); };
 

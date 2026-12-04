@@ -15,6 +15,10 @@ const mode = { version: 1, featureId: 'customer_chat', policyVersion: 'customer-
   effectiveMode: 'fixed', scope: { kind: 'launch_feature', id: 'customer_chat' } };
 const json = value => ({ ok: true, status: 200, json: async () => value });
 const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+const waitFor = async (predicate, timeoutMs = 1500) => {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate() && Date.now() < deadline) await settle();
+};
 let node, root, values, detach;
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -58,14 +62,15 @@ test('Account saves only after parent ACK and exact GET, then refreshes; parent 
     throw Error(`Unexpected ${url}`);
   });
   await act(async () => root.render(<PracticeProfileUpdate entryPoint="account" authorityKey="owner-A"
-    transport={transport} onConfirmed={() => { confirmed += 1; }} />)); await settle();
+    transport={transport} onConfirmed={() => { confirmed += 1; }} />));
+  await waitFor(() => node.querySelector('input[aria-label="Full name"]'));
   const input = node.querySelector('input[aria-label="Full name"]');
   await act(async () => { const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
     setter.call(input, 'New Name'); input.dispatchEvent(new Event('input', { bubbles: true })); });
   await click('Review profile');
   expect(node.querySelector('[aria-label="Profile changes to confirm"]').textContent).toContain('Old Name → New Name');
   await click('Confirm profile update');
-  for (let i = 0; i < 12 && posts === 0; i += 1) await settle();
+  await waitFor(() => posts === 1 && confirmed === 1 && node.textContent.includes('Profile updated.'));
   expect(posts).toBe(1); expect(confirmed).toBe(1);
   expect(values.has(SHOP_PROFILE_KEY)).toBe(false);
   expect(node.textContent).toContain('Profile updated.');
@@ -92,7 +97,7 @@ test('completed chat proposal requires exact source GET and leaves unknown effec
   await act(async () => root.render(<PracticeProfileUpdate proposal={proposal} authorityKey="turn-A"
     sourceSessionId={sessionId} sourceRequestId={requestId} transport={transport} />));
   await click('Confirm profile update');
-  for (let i = 0; i < 12 && posts === 0; i += 1) await settle();
+  await waitFor(() => posts === 1 && node.textContent.includes('will not be retried'));
   expect(posts).toBe(1);
   expect(values.has(SHOP_PROFILE_KEY)).toBe(true);
   expect(node.textContent).toContain('will not be retried');
@@ -134,7 +139,8 @@ test.each([
     onConfirmed={() => { refreshes += 1; }} />);
   await act(async () => render('turn-reload'));
   expect(node.textContent).toContain('Check saved profile');
-  await click('Check saved profile'); await settle();
+  await click('Check saved profile');
+  await waitFor(() => !values.has(SHOP_PROFILE_KEY));
   expect(values.has(SHOP_PROFILE_KEY)).toBe(false);
   expect(node.querySelector('[aria-label="Profile update review"]')).not.toBeNull();
   expect(node.textContent).toContain(expectedText);
@@ -158,16 +164,17 @@ test('a replaced parent reference during exact preflight prevents the profile PO
     throw Error(`Unexpected ${url}`);
   });
   await act(async () => root.render(<PracticeProfileUpdate entryPoint="account" authorityKey="owner-A"
-    transport={transport} />)); await settle();
+    transport={transport} />));
+  await waitFor(() => node.textContent.includes('Review profile'));
   await click('Review profile');
   await click('Confirm profile update');
-  await settle();
+  await waitFor(() => values.has(SHOP_PROFILE_KEY));
   expect(values.has(SHOP_PROFILE_KEY)).toBe(true);
   const old = JSON.parse(values.get(SHOP_PROFILE_KEY));
   values.set(SHOP_PROFILE_KEY, JSON.stringify({ ...old,
     operationId: 'ffffffff-ffff-4fff-8fff-ffffffffffff' }));
   await act(async () => resolveRead(json({ scopeKey: scope, operationId: id, status: 'not_found' })));
-  await settle();
+  await waitFor(() => node.textContent.includes('Saved profile reference changed'));
   expect(posts).toBe(0);
   expect(JSON.parse(values.get(SHOP_PROFILE_KEY)).operationId).not.toBe(id);
   expect(node.textContent).toContain('Saved profile reference changed');

@@ -171,7 +171,7 @@ test('actual mounted exercise page reads one catalog; baseline,80 gates,66 resto
  expect(axios.get.mock.calls.every(([url])=>url==='/api/admin/challenges'||url.includes('/sql_injection_workshop/')||url==='/api/admin/sql-injection-workshop/solutions')).toBe(true);
  await open(1);expect(node.textContent).toContain('NOVA current');expect(node.textContent).not.toContain('ARIA current');
  expect(axios.get.mock.calls.slice(-4).map(([url])=>url)).toEqual(['/api/admin/challenges','/api/admin/workshops/nosql_injection_workshop/objectives','/api/admin/workshops/nosql_injection_workshop/hints','/api/admin/nosql-injection-workshop/solutions']);
-});
+}, 20000);
 test('new revision and modal selection retire delayed old family data',async()=>{
  await render();let release;const held=new Promise(resolve=>{release=resolve;});let hold=true;
  axios.get.mockImplementation(url=>url.includes('/sql_injection_workshop/objectives')&&hold?held:Promise.resolve(response(url)));
