@@ -68,3 +68,22 @@ test('local image pins reviewed architecture/base and fixed helper paths without
   assert.match(source, /find \/opt\/owasp-ai-goat-owned-system -type f -exec chmod 0444 \{\} \+/);
   assert.doesNotMatch(source, /^(?:ENV|VOLUME|EXPOSE|CMD|ADD)\s/m);
 });
+
+test('native qualification script and restart launchers stay aligned with executor fds, Dockerfile context and v3 witness receipt', () => {
+  const executor = require('../sidecars/sandbox-runner/owned-system/executor');
+  const { WITNESS_VERSION } = require('../sidecars/sandbox-runner/owned-system/restart-wire');
+  const expectedStdioLength = 1 + 3 + Object.keys(executor.loadAssets()).length + Object.keys(executor.FIXTURES).length;
+  assert.equal(expectedStdioLength, 10);
+  const qualifier = fs.readFileSync(path.join(root, 'native-qualification.js'), 'utf8');
+  assert.doesNotMatch(qualifier, /stdio:\s*\['ignore'(?:,\s*'pipe'){8}\]/);
+  assert.match(qualifier, /Array\(3\s*\+\s*Object\.keys\([^)]+\)\.length\s*\+\s*Object\.keys\(FIXTURES\)\.length\)\.fill\('pipe'\)/);
+
+  const testsDir = path.resolve(__dirname);
+  for (const launcher of ['run-system-restart-native-isolated.py', 'run-system-restart-manager-native-isolated.py']) {
+    const source = fs.readFileSync(path.join(testsDir, launcher), 'utf8');
+    assert.match(source, /upload-preview-runtime/);
+  }
+  const manager = fs.readFileSync(path.join(testsDir, 'run-system-restart-manager-native-isolated.py'), 'utf8');
+  assert.ok(manager.includes(WITNESS_VERSION));
+  assert.match(manager, /validateRestartReceipt/);
+});

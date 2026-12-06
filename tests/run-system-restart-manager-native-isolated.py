@@ -42,6 +42,7 @@ try:
  ws=OUT/'source';pkg=ws/'sidecars/sandbox-runner/owned-system';pkg.mkdir(parents=True)
  for f in (ROOT/'sidecars/sandbox-runner/owned-system').iterdir():
   if f.is_file():shutil.copy2(f,pkg/f.name)
+ shutil.copytree(ROOT/'sidecars/sandbox-runner/owned-system/upload-preview-runtime',pkg/'upload-preview-runtime')
  state['sourceHashes']={str(f.relative_to(ws)):hashlib.sha256(f.read_bytes()).hexdigest() for f in ws.rglob('*') if f.is_file()};save()
  with (OUT/'build.log').open('w') as log:
   child=subprocess.Popen(DOCKER+['build','--pull=false','--network=default','--label','owasp-ai-goat.test.owner='+OWNER,'-f','Dockerfile.local','-t',TAG,'.'],cwd=pkg,env=ENV,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);code=child.wait(timeout=300)
@@ -69,9 +70,10 @@ try:
  metrics=json.loads(run(['exec',NAME,'node','-e',"const m=require('/opt/owasp-ai-goat-owned-system/restart-manager');const fs=require('fs');console.log(JSON.stringify({pids:Number(fs.readFileSync('/sys/fs/cgroup/pids.current')),memory:Number(fs.readFileSync('/sys/fs/cgroup/memory.current'))}))"]).stdout)
  assert metrics['pids']<=128 and metrics['memory']<=536870912
  target=targets[0];status,resumed=request(port,'POST','/secureshop/system/restart-target',token,{'targetId':target});assert status==200 and resumed['instanceId']==initial[target]['instanceId'] and resumed['generation']==1
- op=str(uuid.uuid4());status,receipt=request(port,'POST','/secureshop/system/restart',token,{'targetId':target,'request':{'version':1,'operationId':op,'name':'nginx; whoami'}},25)
+ op=str(uuid.uuid4());wire={'targetId':target,'request':{'version':1,'operationId':op,'name':'nginx; whoami'}};status,receipt=request(port,'POST','/secureshop/system/restart',token,wire,25)
  state['commandProbe']={'status':status,'receipt':receipt};save()
- assert status==200 and receipt['version']=='secureshop-owned-system-restart-http.v2' and receipt['outputText'].strip()=='owned-system' and hashlib.sha256(receipt['outputText'].encode()).hexdigest()==receipt['outputSha256'] and len(receipt['outputText'].encode())==receipt['outputBytes'] and receipt['afterGeneration']==2
+ assert status==200 and receipt['version']=='secureshop-owned-system-restart-http.v3' and receipt['outputText'].strip()=='owned-system' and hashlib.sha256(receipt['outputText'].encode()).hexdigest()==receipt['outputSha256'] and len(receipt['outputText'].encode())==receipt['outputBytes'] and receipt['afterGeneration']==2
+ subprocess.run([str(NODE),'-e',"const {WITNESS_VERSION,validateRestartReceipt}=require('./restart-wire');const input=JSON.parse(require('fs').readFileSync(0,'utf8'));if(input.receipt.version!==WITNESS_VERSION)throw Error('version');validateRestartReceipt(input.wire,input.receipt);"],cwd=ROOT/'sidecars/sandbox-runner/owned-system',env=ENV,input=json.dumps({'wire':wire,'receipt':receipt}),text=True,check=True,timeout=10)
  # Four actual namespaces plus sixteen queued are accepted; the twenty-first is refused categorically.
  def dispatch(pair):
   target_id,operation_id=pair

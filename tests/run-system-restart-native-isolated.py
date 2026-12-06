@@ -62,6 +62,7 @@ try:
  ws=OUT/'source';pkg=ws/'sidecars/sandbox-runner/owned-system';pkg.mkdir(parents=True)
  for f in (ROOT/'sidecars/sandbox-runner/owned-system').iterdir():
   if f.is_file():shutil.copy2(f,pkg/f.name)
+ shutil.copytree(ROOT/'sidecars/sandbox-runner/owned-system/upload-preview-runtime',pkg/'upload-preview-runtime')
  launcher=ws/'tests/run-system-restart-native-isolated.py';launcher.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(Path(__file__).resolve(),launcher)
  state['sourceHashes']={str(f.relative_to(ws)):hashlib.sha256(f.read_bytes()).hexdigest() for f in ws.rglob('*') if f.is_file()};save()
  with (OUT/'build.log').open('w') as log:
