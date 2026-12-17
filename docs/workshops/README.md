@@ -15,6 +15,7 @@ worked through independently.
 |----------|-----|-----|
 | Direct Prompt Injection | `/workshop/prompt-injection` | [PROMPT_INJECTION.md](PROMPT_INJECTION.md) |
 | Excessive Agency + BOLA | `/vulnerabilities/excessive-agency-bola` | [EXCESSIVE_AGENCY.md](EXCESSIVE_AGENCY.md) |
+| MCP Server Workshop | `/vulnerabilities/mcp-server` | [MCP_WORKSHOP.md](MCP_WORKSHOP.md) |
 | SQL / NoSQL Injection | `/workshop/sql-nosql` | [PAYLOADS_REFERENCE.md](PAYLOADS_REFERENCE.md) |
 
 ## Other labs (docs pending or in-app only)

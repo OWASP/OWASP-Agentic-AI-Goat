@@ -34,6 +34,7 @@ Top 10, and classic OWASP Web Top 10 attack surfaces.
 - [95-minute workshop outline](workshops/WORKSHOP_OUTLINE.md)
 - [Direct Prompt Injection](workshops/PROMPT_INJECTION.md)
 - [Excessive Agency + BOLA](workshops/EXCESSIVE_AGENCY.md)
+- [MCP Server Workshop](workshops/MCP_WORKSHOP.md)
 - [SQL / NoSQL payloads reference](workshops/PAYLOADS_REFERENCE.md)
 
 ## OWASP AI SecureShop v2
