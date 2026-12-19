@@ -188,7 +188,7 @@ const WorkshopSignup = () => {
         payload.captchaId = captchaData.captchaId;
         payload.captchaAnswer = captchaAnswer;
       }
-      const response = await axios.post('http://localhost:8081/api/auth/register', payload);
+      const response = await axios.post('/api/auth/register', payload);
 
       if (response.data.success) {
         setSuccessMessage('Account created successfully! Redirecting to login...');
