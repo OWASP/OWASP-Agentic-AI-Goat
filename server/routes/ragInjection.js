@@ -22,6 +22,7 @@ const readMode = userId => process.env.PLATFORM_DATABASE_ENGINE === 'postgres'
 // Staged explicit composition injection; enabled durable requests never use RAM.
 let durableRagComposition = null;
 function durableFailure(res, error) {
+  if (error.code === 'AGENT_DEADLINE_EXCEEDED') return res.status(504).json({ error: error.publicMessage, code: error.code });
   const status = error.name === 'AbortError' ? 409 : error.statusCode === 400 ? 400 : error.statusCode === 401 ? 401 : error.code === 'RAG_DOCUMENT_NOT_FOUND' ? 404 : 503;
   return res.status(status).json({ error: status === 400 ? 'Invalid document operation request' : status === 401 ? 'The platform session is no longer current' : status === 404 ? 'Session not found. Please upload a document first.' : status === 409 ? 'Request invalidated by reset' : 'Durable document operation unavailable; retry', code: error.code || (status === 400 ? 'RAG_REQUEST_INVALID' : 'RAG_STORAGE_UNAVAILABLE') });
 }
@@ -113,6 +114,9 @@ router.post('/upload', authenticateToken, upload.single('document'), async (req,
   }).then(payload => res.status(200).json(payload))
     .catch((err) => {
       if(durableRagComposition)return durableFailure(res,err);
+      if (err.code === 'AGENT_DEADLINE_EXCEEDED' && err.cleanupUncertain !== true) {
+        return res.status(504).json({ error: err.publicMessage, code: err.code });
+      }
       if (err.name === 'AbortError' && err.cleanupUncertain !== true) {
         return res.status(409).json({ error: 'Request invalidated by reset', code: 'RUN_INVALIDATED' });
       }
@@ -161,6 +165,7 @@ router.post('/query', authenticateToken, express.json(), async (req, res) => {
   } catch (err) {
     if (err.code === 'IPI_OBJECTIVE_MODE_MISMATCH') return res.status(409).json({error:err.message,code:err.code});
     if(durableRagComposition)return durableFailure(res,err);
+    if (err.code === 'AGENT_DEADLINE_EXCEEDED') return res.status(504).json({ error: err.publicMessage, code: err.code });
     if (err.name === 'AbortError') {
       return res.status(409).json({ error: 'Request invalidated by reset', code: 'RUN_INVALIDATED' });
     }

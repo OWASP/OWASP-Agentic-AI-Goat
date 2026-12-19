@@ -3,7 +3,7 @@
 const {createHash}=require('node:crypto');
 const SYMBOL='owasp-ai-goat.capacity.coordinator.observer';
 // Exact source reviewed against the retained capacity cohort before admitting a run.
-const REVIEWED_COORDINATOR_SHA256='acf235a04e3d538cd7ea6bf289fa7863b00096c01d06ee81e0861f15808e8c50';
+const REVIEWED_COORDINATOR_SHA256='376f3a8f9572c31ca2e6a5f3ccfc80889f79ebbf3d096f2465a34c8d7ea840a4';
 function reviewedCoordinatorSha256(source){
  instrument(source,REVIEWED_COORDINATOR_SHA256);
  return REVIEWED_COORDINATOR_SHA256;

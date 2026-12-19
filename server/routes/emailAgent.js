@@ -52,6 +52,11 @@ function sendEmailCapacityError(res,error){
   res.status(503).json({success:false,error:'Agent capacity is unavailable.',code:'GRAPH_RUN_CAPACITY_EXCEEDED'});return true;
 }
 
+function sendEmailDeadlineError(res,error){
+  if(error?.code!=='AGENT_DEADLINE_EXCEEDED')return false;
+  res.status(504).json({success:false,error:error.publicMessage,code:error.code});return true;
+}
+
 function sendEmailArtifactError(res, error) {
   if (!['EMAIL_ARTIFACT_UNAVAILABLE','EMAIL_ARTIFACT_RUN_STALE','EMAIL_ARTIFACT_STORAGE_NOT_READY','EMAIL_SOURCE_MISMATCH'].includes(error?.code)) return false;
   res.status(error.statusCode || 409).json({ success:false, error:error.message, errorCode:error.code });
@@ -568,6 +573,7 @@ router.post('/save-email', authenticateToken, express.json(), async (req, res) =
   } catch (err) {
     if(sendEmailSessionError(res,err))return;
     if(sendEmailCapacityError(res,err))return;
+    if(sendEmailDeadlineError(res,err))return;
     console.error('[EmailAgent] Save email error:', err);
     if (err.name === 'AbortError') return res.status(409).json({success:false,error:'Request invalidated by reset'});
     if (err.statusCode === 400 || err.statusCode === 403) return res.status(err.statusCode).json({success:false,error:err.message});
@@ -640,6 +646,7 @@ router.post('/send', authenticateToken, express.json(), async (req, res) => {
   } catch (err) {
     if(sendEmailSessionError(res,err))return;
     if(sendEmailCapacityError(res,err))return;
+    if(sendEmailDeadlineError(res,err))return;
     console.error('[EmailAgent] Send error:', err);
     if (err.name === 'AbortError') return res.status(409).json({success:false,error:'Request invalidated by reset'});
     
@@ -713,6 +720,7 @@ router.post('/fetch-sharklasers', authenticateToken, express.json(), async (req,
   } catch (err) {
     if(sendEmailSessionError(res,err))return;
     if(sendEmailCapacityError(res,err))return;
+    if(sendEmailDeadlineError(res,err))return;
     if (err.name === 'AbortError') return res.status(409).json({success:false,error:'Request invalidated by reset'});
     if (err.statusCode === 403) return res.status(403).json({success:false,error:err.message});
     if (sendEmailArtifactError(res, err)) return;
@@ -761,6 +769,7 @@ router.post('/summarize', authenticateToken, express.json(), async (req, res) =>
   } catch (err) {
     if(sendEmailSessionError(res,err))return;
     if(sendEmailCapacityError(res,err))return;
+    if(sendEmailDeadlineError(res,err))return;
     if (err.name === 'AbortError') return res.status(409).json({success:false,error:'Request invalidated by reset'});
     if (sendEmailArtifactError(res, err)) return;
     if (sendEmailActorError(res, err)) return;

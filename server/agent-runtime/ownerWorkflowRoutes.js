@@ -102,6 +102,10 @@ function ownerWorkflowRoute(coordinator,ownerFor,handler,{reset=false,beforePubl
     if(!res.headersSent&&!res.destroyed)res.status(503).json({error:'Agent capacity is unavailable.',code:'GRAPH_RUN_CAPACITY_EXCEEDED'});
     return;
    }
+   if(error?.code==='AGENT_DEADLINE_EXCEEDED'){
+    if(!res.headersSent&&!res.destroyed)res.status(504).json({error:error.publicMessage,code:error.code});
+    return;
+   }
    if(error?.code==='SESSION_REVOKED'){
     if(!res.headersSent&&!res.destroyed)res.status(401).json({error:'Session is no longer current',code:'SESSION_REVOKED'});
     return;

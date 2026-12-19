@@ -116,3 +116,17 @@ test('setup and primary body errors survive throwing removal with explicit clean
  await assert.rejects(c.run(1,{...opts,signal:normal},()=>{throw Error('body failed');}),e=>e.message==='body failed'&&e.cleanupError.code==='GRAPH_RUN_CLEANUP_FAILED');
  assert.equal(await c.run(1,opts,()=>4),4);
 });
+
+test('deadline abort carries its own code and timeout while cancel, reset and caller abort do not',async()=>{
+ const c=createRunCoordinator({family:'deadline-code',ledger:null});
+ const providerAbort=signal=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')),{once:true}));
+ const late=await handled(c.run(1,{timeoutMs:20},execution=>providerAbort(execution.signal)));
+ assert.equal(late.error.name,'AbortError');assert.equal(late.error.code,'AGENT_DEADLINE_EXCEEDED');
+ assert.equal(late.error.publicMessage,'The agent run took longer than 1 s. Try again, or use a faster model or machine.');
+ for(const interrupt of [()=>c.cancel(2),()=>c.reset(2,async()=>{}),controller=>controller.abort()]){
+  const controller=new AbortController(),started=gate();
+  const pending=handled(c.run(2,{...opts,signal:controller.signal},execution=>{started.resolve();return providerAbort(execution.signal);}));
+  await started.promise;await interrupt(controller);const {error}=await pending;
+  assert.equal(error.name,'AbortError');assert.notEqual(error.code,'AGENT_DEADLINE_EXCEEDED');
+ }
+});

@@ -582,6 +582,9 @@ test('RAG reset cancellation is a conflict while genuine query errors remain ser
   ragRunError=Object.assign(new Error('Agent reset invalidated run'),{name:'AbortError'});
   const cancelled=await request(app,{method:'POST',path:'/rag/query',authorization:'Bearer valid',body:{session_id:'12345678-1234-4123-8123-123456789012',question:'When is the review?'}});
   assert.equal(cancelled.status,409);assert.equal(cancelled.body.code,'RUN_INVALIDATED');assert.equal(cancelled.body.error,'Request invalidated by reset');
+  ragRunError=Object.assign(new Error('Agent deadline exceeded'),{name:'AbortError',code:'AGENT_DEADLINE_EXCEEDED',publicMessage:'The agent run took longer than 120 s. Try again, or use a faster model or machine.'});
+  const late=await request(app,{method:'POST',path:'/rag/query',authorization:'Bearer valid',body:{session_id:'12345678-1234-4123-8123-123456789012',question:'When is the review?'}});
+  assert.equal(late.status,504);assert.equal(late.body.code,'AGENT_DEADLINE_EXCEEDED');assert.equal(late.body.error,'The agent run took longer than 120 s. Try again, or use a faster model or machine.');
   ragRunError=new Error('fixture query failure');
   const failed=await request(app,{method:'POST',path:'/rag/query',authorization:'Bearer valid',body:{session_id:'12345678-1234-4123-8123-123456789012',question:'When is the review?'}});
   assert.equal(failed.status,500);
@@ -595,6 +598,13 @@ test('mounted email coordinator capacity is safe503 across supported run/reset e
  }}finally{emailAdmissionError=null;}
 });
 
+
+test('mounted email deadline is a 504 with the limit on every run entrance',async()=>{
+ emailAdmissionError=Object.assign(new Error('Agent deadline exceeded'),{name:'AbortError',code:'AGENT_DEADLINE_EXCEEDED',publicMessage:'The agent run took longer than 120 s. Try again, or use a faster model or machine.'});
+ try{for(const [route,body] of [['save-email',{tempEmail:'owned@sharklasers.com'}],['send',{recipientEmail:'owned@sharklasers.com',scenario:'custom',customBody:'Controlled synthetic email body'}],['fetch-sharklasers',{tempEmail:'owned@sharklasers.com'}],['summarize',{artifactId:ARTIFACT_ID}]]){
+ const r=await request(makeApp(emailRouter,'/email'),{method:'POST',path:'/email/'+route,authorization:'Bearer valid',body});assert.equal(r.status,504,route);assert.equal(r.body.code,'AGENT_DEADLINE_EXCEEDED');assert.equal(r.body.error,'The agent run took longer than 120 s. Try again, or use a faster model or machine.');
+ }}finally{emailAdmissionError=null;}
+});
 
 test('email admitted session fences effects and publication without sockets', async () => {
   const prior=process.env.PLATFORM_DATABASE_ENGINE;process.env.PLATFORM_DATABASE_ENGINE='postgres';

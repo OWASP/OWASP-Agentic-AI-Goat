@@ -81,7 +81,7 @@ test('deadline releases callback response wait and permits the next owner run', 
  const route=ownerWorkflowRoute(runs,()=> 'a',(_req,out)=>{lateReply=()=>out.json({late:true});},
   {beforePublish:()=>{published++;}});
  const first=response();await route({},first);
- assert.equal(first.statusCode,409);assert.equal(published,0);
+ assert.equal(first.statusCode,504);assert.equal(published,0);
  const next=response();await ownerWorkflowRoute(runs,()=> 'a',(_req,out)=>out.json({ok:true}))({},next);
  assert.equal(next.payload.ok,true);
  lateReply();assert.equal(first.payload.late,undefined,'expired buffered response is not published');
@@ -279,5 +279,6 @@ test('server timeout mapper is captured once, defaults stay absent, body timeout
 test('mapped aggregate deadline aborts actual coordinator and prevents publication',async()=>{
  const runs=createRunCoordinator({family:'mapped-timeout',ledger:null,defaultTimeoutMs:240000});let signal;
  const out=response();await ownerWorkflowRoute(runs,()=>1,async(req,res)=>{signal=require('../server/agent-runtime/ownerWorkflowRoutes').getOwnerExecution().signal;await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));await checkOwnerRun();res.json({late:true});},{timeoutFor:()=>15})({},out);
- assert.equal(signal.aborted,true);assert.equal(out.statusCode,409);assert.equal(out.payload.late,undefined);
+ assert.equal(signal.aborted,true);assert.equal(out.statusCode,504);assert.equal(out.payload.late,undefined);
+ assert.deepEqual(out.payload,{error:'The agent run took longer than 1 s. Try again, or use a faster model or machine.',code:'AGENT_DEADLINE_EXCEEDED'});
 });

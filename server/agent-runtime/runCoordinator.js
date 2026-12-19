@@ -14,6 +14,12 @@ function interrupted(message) {
   return error;
 }
 
+// Keeps the AbortError name so existing cancel handling still applies.
+function deadlineExceeded(timeoutMs) {
+  return Object.assign(interrupted('Agent deadline exceeded'), { code: 'AGENT_DEADLINE_EXCEEDED',
+    publicMessage: `The agent run took longer than ${Math.ceil(timeoutMs / 1000)} s. Try again, or use a faster model or machine.` });
+}
+
 /** Instance-local serialization; ledger methods may add durable fencing.
  * Deadlines/cancel prevent subsequent nodes, but cannot undo an in-flight tool.
  */
@@ -112,7 +118,7 @@ function createRunCoordinator({ family, ledger, defaultTimeoutMs = 120000 }) {
         owner.scopes.set(controller, scope?.scopeKey || null);
         controller.signal.addEventListener('abort', rejectQueued, { once: true });
         abort = () => controller.abort(interrupted('Agent run cancelled'));
-        timer = setTimeout(() => controller.abort(interrupted('Agent deadline exceeded')), timeoutMs);
+        timer = setTimeout(() => controller.abort(deadlineExceeded(timeoutMs)), timeoutMs);
         externalSignal?.addEventListener('abort', abort, { once: true });
         if (externalSignal?.aborted) abort();
       } catch (error) {
@@ -215,7 +221,10 @@ function createRunCoordinator({ family, ledger, defaultTimeoutMs = 120000 }) {
         await ledger?.finish?.(context, { status: 'completed' });
         traces.finish(context,'completed');
         return result;
-      } catch (error) {
+      } catch (caught) {
+        // A provider may reject with its own AbortError after the deadline fires.
+        const error = caught?.name === 'AbortError' && caught.cleanupUncertain !== true
+          && controller.signal.reason?.code === 'AGENT_DEADLINE_EXCEEDED' ? controller.signal.reason : caught;
         primaryError = error;
         if (begun) {
           traces.finish(context,controller.signal.aborted||error.name==='AbortError'?'cancelled':'failed');
