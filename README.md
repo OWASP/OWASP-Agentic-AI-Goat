@@ -67,7 +67,7 @@ On macOS or Linux:
 
 Open [localhost:3000](http://localhost:3000) and sign in with the [initial accounts](docs/install/INSTALLATION.md#initial-accounts). Existing installations keep their current credentials.
 
-- Choose an exercise from the workshop dashboard and follow its objectives. Hints and solutions are available when enabled by the instructor.
+- Choose an exercise from the workshop dashboard and follow its objectives. Hints and solutions are available when the instructor enables them in **Admin → Exercises Management**.
 - Open the [admin panel](http://localhost:3000/admin) to manage students, exercises, hints, solutions, and progress.
 - Try the [prompt-injection CTF](http://localhost:3000/ctf) or [OWASP AI SecureShop](http://localhost:3000/secureshop). OWASP AI SecureShop uses separate practice accounts.
 
