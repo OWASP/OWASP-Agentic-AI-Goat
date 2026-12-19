@@ -1264,7 +1264,7 @@ if (require.main === module) {
   });
 }
 // Explicit candidate seam only; ordinary setup remains unchanged until release.
-const { provisionOwnedHttpCandidateForSetup } = require('./install/mcp-owned-http-activate');
+const provisionOwnedHttpCandidateForSetup = (...args) => require('./install/mcp-owned-http-activate').provisionOwnedHttpCandidateForSetup(...args);
 module.exports = { setupHostPlan, createLocalPostgresSetup, createSetupUpgradeEnvironmentAppender, executeSetupDatabasePhase, provisionOwnedHttpCandidateForSetup, setup, selectOwnedCouponBundle, localPostgres, workspaceId, encodeEnv, privateFile, prepareSetupPrivateDirectory, prepareInstalledRuntime, verifyInstalledComponents, ensureOllamaModel, ensureEmbeddingModel, ensureReviewRenderer, ensureMailRenderer, ensureProductDescriptionRenderer, ensureTicketRenderer, ensureSearchEchoRenderer, ensurePolicyOutputRenderer,
   ensurePuppeteerBrowserInstalled, requestOllamaGeneration, OLLAMA_SETUP_GENERATE_URL, OLLAMA_SETUP_INFERENCE_TIMEOUT_MS,
   verifyBrowserRuntime, verifySetupRuntime, ownedRunnerOptions, provisionOwnedRunnerForSetup, shouldBindLocalSidecarDocker,
