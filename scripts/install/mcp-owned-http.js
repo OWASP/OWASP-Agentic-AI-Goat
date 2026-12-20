@@ -109,7 +109,7 @@ async function provision({ root, home, platform, colimaProfile, ownedLabSession,
         envFile = path.join(temporary, 'service.env');
         await fs.writeFile(envFile, envBytes, { flag: 'wx', mode: 0o600 });
       }
-      await docker(['run', '--detach', '--name', p.container, '--label', `owasp-ai-goat.http.owner=${p.profile}`,
+      await docker(['run', '--detach', '--restart', 'unless-stopped', '--name', p.container, '--label', `owasp-ai-goat.http.owner=${p.profile}`,
         '--user', '10001:10001', '--security-opt', `apparmor=${p.profile}`, '--security-opt', 'seccomp=unconfined',
         '--publish', `127.0.0.1:${p.port}:8091`, '--mount', `type=volume,source=${p.volume},target=/state`,
         '--env-file', envFile, '--entrypoint', 'node', image, '/app/owned-http/service.js'], 'http-start');

@@ -57,7 +57,7 @@ test('staged Linux provision keeps token private and never enables or migrates',
    serviceFactory:({token})=>{assert.match(token,/^[A-Za-z0-9_-]{43,128}$/);return {readiness:async()=>({ready:true})};}});
   assert.equal(result.activationEnabled,false);assert.equal(result.migrationsApplied,false);
   const saved=config.load({file:p.managedPath});assert.equal(saved.enabled,false);
-  const start=calls.find(c=>c.stage==='shadow-start');assert.ok(start.args.includes('--env-file'));
+  const start=calls.find(c=>c.stage==='shadow-start');assert.ok(start.args.includes('--env-file'));assert.ok(start.args.includes('unless-stopped'));
   assert.equal(start.args.some(arg=>arg.includes(saved.token)),false);
   assert.ok(start.args.includes('127.0.0.1:8094:8092'));
   assert.equal(calls.some(c=>c.args.includes('owasp-ai-goat-mcp-sandbox')),false);
